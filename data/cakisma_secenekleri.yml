@@ -1,0 +1,20 @@
+# Çakışma karar noktasında Jev'e ve kullanıcıya sunulan kapalı seçenek listesi.
+# Olasılıklar asla bu dosyada veya kodda sabitlenmez; yalnızca karar modelinden gelir.
+soru: "İki cihaz aynı not bloğunu çevrimdışı düzenledi. Veri kaybını önlemek için hangi sürüm uygulanmalı?"
+
+secenekler:
+  - id: benimki
+    etiket: "Benimki"
+    aciklama: "Yerel cihazdaki (telefon) sürüm kalır; sunucu sürümü geçmişe yedeklenir."
+  - id: sunucununki
+    etiket: "Sunucununki"
+    aciklama: "Sunucudaki (bilgisayar) sürüm kalır; yerel sürüm geçmişe yedeklenir."
+  - id: birlestir
+    etiket: "Birleştir"
+    aciklama: "İki cihazın içeriği çakışma işaretleriyle tek blokta alt alta birleştirilir."
+  - id: kullaniciya_sor
+    etiket: "Kullanıcıya sor"
+    aciklama: "Otomatik karar verilmez; iki sürüm de kullanıcı onayına sunulur."
+  - id: hicbiri
+    etiket: "Hiçbiri"
+    aciklama: "Hiçbir seçenek uygun değil; program cevap uydurmaz, iki sürüm de çakışma kopyası olarak saklanır."

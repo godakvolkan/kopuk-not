@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+*.pdf
+PLAN.md
+*.log
+*.swp
+.DS_Store
+Thumbs.db

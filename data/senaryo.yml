@@ -1,0 +1,84 @@
+# Çevrimdışı not uygulaması çakışma simülatörü senaryo verisi
+varsayilanlar:
+  kosu_sayisi: 5
+  duzenleme_sayisi: 6
+  guven_esigi: 0.60
+  tohumlar: [1, 2, 3, 4, 5]
+
+baslangic_notu:
+  baslik: "YZM379 Proje Toplantı Notları"
+  bloklar:
+    - id: ozet
+      metin: "Haftalık sprint hedefi: çevrimdışı not eşitleme prototipi."
+      surum: 1
+    - id: mimari
+      metin: "Notlar tek JSON dosyası olarak diskte tutulacak."
+      surum: 1
+    - id: guvenlik
+      metin: "API anahtarları ENV.fetch ile okunacak."
+      surum: 1
+    - id: test_plani
+      metin: "Minitest ile sahte model kullanılarak ağsız testler yazılacak."
+      surum: 1
+    - id: teslim
+      metin: "Teslim tarihi 14 Aralık Pazartesi 09:00."
+      surum: 1
+    - id: acik_sorular
+      metin: "Güven eşiği değeri ölçüm sonuçlarına göre belirlenecek."
+      surum: 1
+
+duzenleme_havuzu:
+  ozet:
+    telefon:
+      - "Haftalık sprint hedefi: çevrimdışı not eşitleme ve çakışma simülatörü."
+      - "Sprint hedefi güncellendi: demo senaryosu ve 5 koşuluk ölçüm tablosu eklendi."
+    bilgisayar:
+      - "Haftalık sprint hedefi: TRIZ #10 + #1 ile 3 yönlü blok birleştirme."
+      - "Sprint hedefi: Jev karar noktası ve canlı ms ölçümü tamamlanacak."
+  mimari:
+    telefon:
+      - "Notlar paragraf bloklarına bölünerek her blok ayrı sürüm numarasıyla tutulacak."
+      - "Çevrimdışına geçmeden önce ortak base sürümü yerel depoya alınacak."
+    bilgisayar:
+      - "Notlar blok bazlı yapıda tutulacak; yalnızca gerçek çakışmalarda Jev çağrılacak."
+      - "Sunucu tarafında blok geçmişi ve çakışma kopyası arşivi eklenecek."
+  guvenlik:
+    telefon:
+      - "API anahtarları ENV.fetch ile okunacak; .env dosyası .gitignore'da olacak."
+      - "Anahtar eksikse program abort ile açık kurulum mesajı verecek."
+    bilgisayar:
+      - "API anahtarları ENV.fetch ile okunacak ve git geçmişi anahtar sızıntısına karşı taranacak."
+      - "Hız limiti (HTTP 429) durumunda Retry-After başlığına uyulacak."
+  test_plani:
+    telefon:
+      - "Minitest ile Hiçbiri durumu, eşik altı ve 3 yönlü birleştirme test edilecek."
+      - "Kullanıcı girdisi StringIO ile geçersiz girişlere karşı doğrulanacak."
+    bilgisayar:
+      - "Minitest paketi ağa çıkmadan sahte model ve sahte saat ile çalışacak."
+      - "LWW stratejisindeki veri kaybı ve karne ceza hesabı testlerle sabitlenecek."
+  teslim:
+    telefon:
+      - "Teslim tarihi 14 Aralık Pazartesi 09:00; canlı sunum ruby uygulama.rb ile yapılacak."
+      - "README ilk ekranında vaka kartı ve 5 koşuluk ölçüm tablosu yer alacak."
+    bilgisayar:
+      - "Teslim tarihi 14 Aralık Pazartesi 09:00; public GitHub bağlantısı Classroom'a eklenecek."
+      - "AGENTS.md ve sembolik bağ CLAUDE.md repoda hazır olacak."
+  acik_sorular:
+    telefon:
+      - "Güven eşiği 0.50, 0.60 ve 0.75 değerleriyle ölçülüp karşılaştırılacak."
+      - "Birleştir seçeneğinde iki metin çakışma işaretleriyle alt alta tutulacak."
+    bilgisayar:
+      - "Güven eşiği altındaki kararlar kullanıcıya sorulacak, veri kaybı yaşanmayacak."
+      - "Hiçbiri yanıtında cevap uydurulmayacak, iki sürüm kopya olarak korunacak."
+
+ek_bloklar:
+  telefon:
+    - id: mobil_not
+      metin: "Metroda internet yokken eklenen not: demo sırasında ms süresi ekranda vurgulanmalı."
+    - id: hizli_fikir
+      metin: "Oyunlaştırma rozetleri: Sıfır Kayıp, Jev'in İkizi, Asi Editör."
+  bilgisayar:
+    - id: performans_notu
+      metin: "CLOCK_MONOTONIC ile her karar çağrısının süresi milisaniye cinsinden ölçüldü."
+    - id: kisitlar
+      metin: "Yapamadıklarım: tam CRDT/OT algoritması yerine blok bazlı 3 yönlü birleştirme kullanıldı."
