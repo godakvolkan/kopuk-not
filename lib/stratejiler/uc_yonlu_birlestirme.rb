@@ -247,11 +247,10 @@ module Stratejiler
         }
       when :birlestir
         birlesik_metin = <<~METIN.chomp
-          <<<<<<< telefon
+          <<< telefon
           #{cakisma.telefon_metin}
-          =======
+          >>> bilgisayar
           #{cakisma.bilgisayar_metin}
-          >>>>>>> bilgisayar
         METIN
         yeni_surum = [t_blok&.surum || 0, p_blok&.surum || 0].max + 1
         birlesik_blok = NotBelgesi::Blok.new(id: cakisma.blok_id, metin: birlesik_metin, surum: yeni_surum, silindi: false)

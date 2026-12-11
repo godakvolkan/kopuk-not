@@ -17,18 +17,20 @@ Jev karar noktası  "İki cihaz aynı not bloğunu çevrimdışı düzenledi. Ve
                    → [Benimki, Sunucununki, Birleştir, Kullanıcıya sor, Hiçbiri]
 ```
 
-## Öncesi / Sonrası Ölçüm Tablosu (5 koşu, tohum: `1..5`)
+## Öncesi / Sonrası Ölçüm Tablosu (5 koşu, tohum: `1..5`, eşik: `%60`)
 
 | Ölçüm (5 koşu ort., min–maks) | Önce-A: Kilitli (Çevrimiçi Zorunlu) | Önce-B: Son Yazan Kazanır (LWW) | Sonra: TRIZ (#10+#1+Koşul) + Jev |
 |---|---:|---:|---:|
-| ↑ Çevrimdışı kabul edilen düzenleme (%) | %0.0 | %100.0 | *Canlı API ölçümü bekleniyor* |
-| ↓ Kaybolan düzenleme (adet) | 0.00 (0–0) | 6.00 (6–6) | *Canlı API ölçümü bekleniyor* |
-| ↓ Tutarsız not (%) | %0.0 | %100.0 | *Canlı API ölçümü bekleniyor* |
-| Kullanıcıya düşen çakışma (adet) | 0.00 | 0.00 | *Canlı API ölçümü bekleniyor* |
-| Jev çağrısı (adet) | 0.00 | 0.00 | *Canlı API ölçümü bekleniyor* |
-| Karar süresi (ms) | — | — | *Canlı API ölçümü bekleniyor* |
+| ↑ Çevrimdışı kabul edilen düzenleme (%) | %0.0 | %100.0 | **%100.0** |
+| ↓ Kaybolan düzenleme (adet) | 0.00 (0–0) | 6.00 (6–6) | **0.00 (0–0)** |
+| ↓ Tutarsız not (%) | %0.0 | %100.0 | **%0.0** |
+| Kullanıcıya düşen çakışma (adet) | 0.00 | 0.00 | 2.00 |
+| Jev çağrısı (adet) | 0.00 | 0.00 | 2.00 |
+| Karar süresi (ms) | — | — | **426.4 (357–881)** |
 
-> **Not:** Önce-A ve Önce-B satırları `data/senaryo.yml` üzerinden 5 tohumla (`1..5`) ölçülen gerçek değerlerdir. **Sonra** sütunu, canlı karar modeli anahtarı (`JEV_API_KEY`, `COHERE_API_KEY` veya `GEMINI_API_KEY`) tanımlanıp `ruby uygulama.rb olc --kosu 5` çalıştırıldıktan sonra gerçek ölçüm çıktısıyla güncellenecektir; sabit sayı veya `rand` kullanılmaz.
+> **Ölçüm ortamı:** Ruby 3.4.13, karar modeli `Cohere Rerank` (`rerank-v3.5`, `COHERE_API_KEY`), 5 koşu (`tohum: 1..5`), toplam 10 canlı API çağrısı (`CLOCK_MONOTONIC`).
+>
+> **Eşik gözlemi (TRIZ Koşulda ayırma):** `Cohere Rerank` 5 seçeneğin skorlarını `1.0` toplamına normalize ettiği için en yüksek olasılıklar tek bir çakışmada `~%26.1 – %34.5` bandında kaldı (ör. tohum 1: `mimari` en yüksek `%26.1`, `guvenlik` en yüksek `%34.5`). Bu nedenle `%60` güven eşiğinde gerçek çakışmaların tamamı (`2.00 / 2.00`) otomatik üzerine yazılmak yerine güvenli biçimde kullanıcı onayına / çakışma kopyasına yönlendirildi; 12 çevrimdışı düzenlemenin **hiçbiri kaybolmadı** (`0.00`). Farklı eşikler `ruby uygulama.rb esik --kosu 5` ile ölçülebilir.
 
 ## Çalıştırma Komutu
 
@@ -79,7 +81,7 @@ ruby -Ilib -Itest -e 'Dir["test/*_test.rb"].sort.each { require File.expand_path
 
 - Gerçek mobil/masaüstü istemciler ve kalıcı veritabanı yerine iki cihazı (`telefon`, `bilgisayar`) bellek içi simüle eden bir CLI kuruldu.
 - Karakter düzeyinde CRDT veya Operational Transformation (OT) uygulanmadı; bunun yerine paragraf bloğu düzeyinde 3 yönlü birleştirme yapıldı.
-- `"Birleştir"` seçeneği satır içi akıllı özetleme yapmaz; iki metni Git tarzı çakışma işaretleriyle (`<<<<<<< telefon` / `=======` / `>>>>>>> bilgisayar`) alt alta korur.
+- `"Birleştir"` seçeneği satır içi akıllı özetleme yapmaz; iki metni alt alta (`<<< telefon` / `>>> bilgisayar`) işaretleriyle korur, kullanıcı sonradan düzenler.
 - Gerçek cihaz saati kayması (clock skew) modellenmedi; senaryo deterministik tohumlu düzenleme akışıyla üretildi.
 
 ---

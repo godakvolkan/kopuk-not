@@ -50,8 +50,8 @@ class BirlestirmeTest < Minitest::Test
     assert_equal 1, rapor.cakismalar.size
     assert_equal 1, model.cagri_sayisi
     birlesik = rapor.son_not.blok_bul(:ozet).metin
-    assert_includes birlesik, "Telefon yeni özet"
-    assert_includes birlesik, "Bilgisayar yeni özet"
+    assert_includes birlesik, "<<< telefon\nTelefon yeni özet"
+    assert_includes birlesik, ">>> bilgisayar\nBilgisayar yeni özet"
   end
 
   def test_hicbiri_gelince_cevap_uydurulmaz_iki_surum_de_korunur
