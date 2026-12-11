@@ -26,6 +26,11 @@ module Stratejiler
       sunucu_notu = bilgisayar.not_belgesi
       sunucu_notu = telefon.not_belgesi
 
+      # Eşitlemenin sonunda iki cihaz da sunucudaki son notu çeker: notlar aynı olur,
+      # ama bilgisayarın üzerine yazılan düzenlemeleri artık hiçbir yerde yoktur.
+      telefon.notu_guncelle(sunucu_notu)
+      bilgisayar.notu_guncelle(sunucu_notu)
+
       tum_kabul = telefon.kabul_edilenler + bilgisayar.kabul_edilenler
       kaybolan = tum_kabul.count { !sunucu_notu.duzenleme_korundu_mu?(it) }
       toplam_talep = telefon.toplam_duzenleme_talebi + bilgisayar.toplam_duzenleme_talebi

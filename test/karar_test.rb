@@ -187,6 +187,38 @@ class KararTest < Minitest::Test
     assert_equal [2.0], beklenen
   end
 
+  def test_jev_istemcisi_gemini_decisions_yanitini_cozer
+    istekci = lambda do |uri, basliklar, govde, _zaman_asimi|
+      assert_equal "/v1beta/decisions", uri.path
+      assert_equal "gemini-test", basliklar.fetch("x-goog-api-key")
+      istek = JSON.parse(govde, symbolize_names: true)
+      assert_equal "test baglam", istek.fetch(:input)
+      {
+        code: 200,
+        body: JSON.generate(
+          answers: {
+            cakisma_karari: {
+              probabilities: {
+                benimki: 0.05,
+                sunucununki: 0.10,
+                birlestir: 0.10,
+                kullaniciya_sor: 0.05,
+                hicbiri: 0.70
+              }
+            }
+          }
+        )
+      }
+    end
+
+    istemci = JevIstemcisi.new(saglayici: :gemini, anahtar: "gemini-test", http_istekci: istekci, rng: Random.new(3))
+    yanit = istemci.sec(@soru, @secenekler, baglam: "test baglam")
+    durum, dagilim = Karar.ayristir(yanit)
+
+    assert_equal :hicbiri, durum
+    assert_in_delta 0.70, dagilim.fetch(:hicbiri), 0.001
+  end
+
   def test_anahtar_yoksa_eksik_anahtar_hatasi_verir
     hata = assert_raises(EksikAnahtarHatasi) do
       JevIstemcisi.ortamdan_kur(env: {})

@@ -23,14 +23,14 @@ Jev karar noktası  "İki cihaz aynı not bloğunu çevrimdışı düzenledi. Ve
 |---|---:|---:|---:|
 | ↑ Çevrimdışı kabul edilen düzenleme (%) | %0.0 | %100.0 | **%100.0** |
 | ↓ Kaybolan düzenleme (adet) | 0.00 (0–0) | 6.00 (6–6) | **0.00 (0–0)** |
-| ↓ Tutarsız not (%) | %0.0 | %100.0 | **%0.0** |
+| ↓ Tutarsız not (%) | %0.0 | %0.0 | **%0.0** |
 | Kullanıcıya düşen çakışma (adet) | 0.00 | 0.00 | 2.00 |
 | Jev çağrısı (adet) | 0.00 | 0.00 | 2.00 |
-| Karar süresi (ms) | — | — | **426.4 (357–881)** |
+| Karar süresi (ms) | — | — | **408.9 (344–487)** |
 
-> **Ölçüm ortamı:** Ruby 3.4.13, karar modeli `Cohere Rerank` (`rerank-v3.5`, `COHERE_API_KEY`), 5 koşu (`tohum: 1..5`), toplam 10 canlı API çağrısı (`CLOCK_MONOTONIC`).
+> **Ölçüm ortamı:** Ruby 3.4.13, karar modeli `Google Gemini Decisions` (`gemini-decision-1`, `GEMINI_API_KEY`), 5 koşu (`tohum: 1..5`), toplam 10 canlı API çağrısı (`CLOCK_MONOTONIC`).
 >
-> **Eşik gözlemi (TRIZ Koşulda ayırma):** `Cohere Rerank` 5 seçeneğin skorlarını `1.0` toplamına normalize ettiği için en yüksek olasılıklar tek bir çakışmada `~%26.1 – %34.5` bandında kaldı (ör. tohum 1: `mimari` en yüksek `%26.1`, `guvenlik` en yüksek `%34.5`). Bu nedenle `%60` güven eşiğinde gerçek çakışmaların tamamı (`2.00 / 2.00`) otomatik üzerine yazılmak yerine güvenli biçimde kullanıcı onayına / çakışma kopyasına yönlendirildi; 12 çevrimdışı düzenlemenin **hiçbiri kaybolmadı** (`0.00`). Farklı eşikler `ruby uygulama.rb esik --kosu 5` ile ölçülebilir.
+> **Eşik duyarlılığı (`ruby uygulama.rb esik --kosu 5`, 30 ek çağrı):** `%50` → `399.5 ms (326–499)`, `%60` → `379.8 ms (310–498)`, `%75` → `375.8 ms (332–513)` (tüm eşiklerde kaybolan düzenleme `0.00`, kullanıcıya düşen `2.00`). Tohum 1 ham olasılıklarında model iki belirsiz çakışmada da en yüksek olasılığı `"Hiçbiri"` seçeneğine verdi (`mimari`: `%65.6 Hiçbiri`, `333 ms`; `guvenlik`: `%32.0 Hiçbiri`, `358 ms`); program cevap uydurmadı ve iki sürümü de çakışma kopyası olarak korudu.
 
 ## Çalıştırma Komutu
 
@@ -38,7 +38,7 @@ API anahtarını yalnızca kendi kabuğunuzda tanımlayın (koda veya git geçmi
 
 ```powershell
 # PowerShell (JEV_API_KEY, COHERE_API_KEY veya GEMINI_API_KEY)
-$env:JEV_API_KEY="anahtariniz"
+$env:GEMINI_API_KEY="anahtariniz"
 
 # Canlı demo: etkileşimli çakışma turu + arka plan Thread + karar süresi (ms) + karne
 ruby uygulama.rb
@@ -61,6 +61,15 @@ ruby -Ilib -Itest -e 'Dir[\"test/*_test.rb\"].sort.each { require File.expand_pa
 ruby -Ilib -Itest -e 'Dir["test/*_test.rb"].sort.each { require File.expand_path(it) }'
 ```
 
+## Yapamadıklarım
+
+- Gerçek mobil/masaüstü istemciler ve kalıcı veritabanı yerine iki cihazı (`telefon`, `bilgisayar`) bellek içi simüle eden bir CLI kuruldu.
+- Karakter düzeyinde CRDT veya Operational Transformation (OT) uygulanmadı; bunun yerine paragraf bloğu düzeyinde 3 yönlü birleştirme yapıldı.
+- `"Birleştir"` seçeneği satır içi akıllı özetleme yapmaz; iki metni alt alta (`<<< telefon` / `>>> bilgisayar`) işaretleriyle korur, kullanıcı sonradan düzenler.
+- Gerçek cihaz saati kayması (clock skew) modellenmedi; senaryo deterministik tohumlu düzenleme akışıyla üretildi.
+- **Ölçümlerde `"Hiçbiri"` baskın çıktı:** `gemini-decision-1` ile yapılan 5 koşuluk ölçümde model, iki cihazın birbirine denk teknik metin değişikliklerinde `"Hiçbiri"` seçeneğini öne çıkardı; bu yüzden otomatik birleştirme yerine 2/2 çakışma güvenli kopya olarak kullanıcıya bırakıldı. Veri kaybı `0.00` kaldı ancak kullanıcı müdahalesi sıfırlanamadı.
+- Senaryo her tohumda tam 2 gerçek çakışma üretiyor; bu yüzden "Önce" sütunlarında 5 koşunun sonucu aynı (`6–6`). Koşular arasındaki fark karar süresinde (ms) görülüyor.
+
 ## TRIZ Çözümünün Koddaki Karşılığı
 
 | İlke / Ayırma | Kodda nerede? | Gerekçe |
@@ -76,13 +85,6 @@ ruby -Ilib -Itest -e 'Dir["test/*_test.rb"].sort.each { require File.expand_path
 - Canlı demoda kullanıcıya gerçek çakışmalar gösterilir; kullanıcı düşünürken Jev çağrısı arka planda `Thread` ile koşar.
 - Kullanıcının seçimi ile Jev'in en yüksek olasılıklı tercihi arasındaki farka göre ceza puanı (`0`, `1`, `2`, `5`) hesaplanır.
 - Her kararın süresi (`ms`) ve toplam sonuçta rozetler (**Sıfır Kayıp**, **Jev'in İkizi**, **Dengeli Editör**, **Asi Editör**) gösterilir.
-
-## Yapamadıklarım
-
-- Gerçek mobil/masaüstü istemciler ve kalıcı veritabanı yerine iki cihazı (`telefon`, `bilgisayar`) bellek içi simüle eden bir CLI kuruldu.
-- Karakter düzeyinde CRDT veya Operational Transformation (OT) uygulanmadı; bunun yerine paragraf bloğu düzeyinde 3 yönlü birleştirme yapıldı.
-- `"Birleştir"` seçeneği satır içi akıllı özetleme yapmaz; iki metni alt alta (`<<< telefon` / `>>> bilgisayar`) işaretleriyle korur, kullanıcı sonradan düzenler.
-- Gerçek cihaz saati kayması (clock skew) modellenmedi; senaryo deterministik tohumlu düzenleme akışıyla üretildi.
 
 ---
 *Atıf: Jev + TRIZ fikri — YZM379, Dr. Nurettin ŞENYER*

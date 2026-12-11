@@ -124,7 +124,8 @@ class BirlestirmeTest < Minitest::Test
     lww_sonuc = Stratejiler::SonYazanKazanir.new.calistir(senaryo)
     assert_equal 100.0, lww_sonuc.kabul_orani
     assert_operator lww_sonuc.kaybolan_duzenleme, :>, 0
-    assert_equal 100.0, lww_sonuc.tutarsiz_not_orani
+    # LWW notları eşitler (tutarsızlık yok) ama düzenlemeleri kaybeder
+    assert_equal 0.0, lww_sonuc.tutarsiz_not_orani
 
     model = SahteModel.new(
       secenekler: [
