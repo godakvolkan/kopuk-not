@@ -187,31 +187,47 @@ class KararTest < Minitest::Test
     assert_equal [2.0], beklenen
   end
 
-  def test_jev_istemcisi_gemini_decisions_yanitini_cozer
+  def test_jev_istemcisi_gemini_generate_content_yanitini_cozer
     istekci = lambda do |uri, basliklar, govde, _zaman_asimi|
-      assert_equal "/v1beta/decisions", uri.path
+      assert_equal "/v1beta/models/gemini-test:generateContent", uri.path
       assert_equal "gemini-test", basliklar.fetch("x-goog-api-key")
       istek = JSON.parse(govde, symbolize_names: true)
-      assert_equal "test baglam", istek.fetch(:input)
+      assert_includes istek.dig(:contents, 0, :parts, 0, :text), "test baglam"
+      assert_equal "application/json", istek.dig(:generationConfig, :responseMimeType)
+      assert_equal "object", istek.dig(:generationConfig, :responseJsonSchema, :type)
       {
         code: 200,
         body: JSON.generate(
-          answers: {
-            cakisma_karari: {
-              probabilities: {
-                benimki: 0.05,
-                sunucununki: 0.10,
-                birlestir: 0.10,
-                kullaniciya_sor: 0.05,
-                hicbiri: 0.70
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.generate(
+                      probabilities: {
+                        benimki: 0.05,
+                        sunucununki: 0.10,
+                        birlestir: 0.10,
+                        kullaniciya_sor: 0.05,
+                        hicbiri: 0.70
+                      }
+                    )
+                  }
+                ]
               }
             }
-          }
+          ]
         )
       }
     end
 
-    istemci = JevIstemcisi.new(saglayici: :gemini, anahtar: "gemini-test", http_istekci: istekci, rng: Random.new(3))
+    istemci = JevIstemcisi.new(
+      saglayici: :gemini,
+      anahtar: "gemini-test",
+      model: "gemini-test",
+      http_istekci: istekci,
+      rng: Random.new(3)
+    )
     yanit = istemci.sec(@soru, @secenekler, baglam: "test baglam")
     durum, dagilim = Karar.ayristir(yanit)
 

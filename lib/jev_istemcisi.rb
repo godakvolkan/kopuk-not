@@ -20,9 +20,9 @@ class JevIstemcisi
       etiket: "Cohere Rerank"
     }.freeze,
     gemini: {
-      url: "https://generativelanguage.googleapis.com/v1beta/decisions",
-      model: "gemini-decision-1",
-      etiket: "Gemini Decision"
+      url: "https://generativelanguage.googleapis.com/v1beta",
+      model: "gemini-3.5-flash-lite",
+      etiket: "Google Gemini"
     }.freeze
   }.freeze
 
@@ -95,8 +95,9 @@ class JevIstemcisi
     varsayilan = SAGLAYICILAR.fetch(saglayici)
     @saglayici = saglayici
     @anahtar = anahtar
-    @uri = URI.parse(api_url || varsayilan.fetch(:url))
     @model = model || varsayilan.fetch(:model)
+    @uri = URI.parse(api_url || varsayilan.fetch(:url))
+    @uri = gemini_generate_content_uri(@uri, @model) if @saglayici == :gemini
     @zaman_asimi = zaman_asimi
     @deneme_hakki = deneme_hakki
     @bekleme_sn = bekleme_sn
@@ -118,7 +119,7 @@ class JevIstemcisi
     begin
       deneme += 1
       yanit = @http_istekci.call(@uri, istek_basliklari, govde, @zaman_asimi)
-      kod = yanit.fetch(:code).to_i
+      kod = http_kodu(yanit.fetch(:code))
 
       if kod == YENIDEN_DENENECEK_KOD && deneme < @deneme_hakki
         @uyutucu.call(bekleme_suresi(yanit, deneme))
@@ -142,7 +143,7 @@ class JevIstemcisi
     loop do
       deneme += 1
       yanit = @http_istekci.call(@uri, istek_basliklari, govde, @zaman_asimi)
-      kod = yanit.fetch(:code).to_i
+      kod = http_kodu(yanit.fetch(:code))
       return yaniti_cevir(yanit, secenekler, karisik_secenekler) unless kod == YENIDEN_DENENECEK_KOD && deneme < @deneme_hakki
 
       @uyutucu.call(bekleme_suresi(yanit, deneme))
@@ -182,14 +183,15 @@ class JevIstemcisi
       }
     when :gemini
       {
-        model: @model,
-        input: baglam.to_s,
-        questions: {
-          SORU_ANAHTARI => {
-            type: "choice",
-            instructions: soru.to_s,
-            criteria: kriter_haritasi(secenekler)
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: gemini_istem_metni(soru, secenekler, baglam) }]
           }
+        ],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseJsonSchema: gemini_json_semasi(secenekler)
         }
       }
     else
@@ -213,8 +215,56 @@ class JevIstemcisi
     end
   end
 
+  def gemini_generate_content_uri(uri, model)
+    return uri if uri.path.end_with?(":generateContent")
+
+    uri.dup.tap do |generate_uri|
+      model_path = URI::DEFAULT_PARSER.escape(model.to_s)
+      generate_uri.path = "#{generate_uri.path.chomp("/")}/models/#{model_path}:generateContent"
+    end
+  end
+
+  def gemini_istem_metni(soru, secenekler, baglam)
+    secenek_metni = secenekler.map do |secenek|
+      "- #{secenek.id}: #{secenek.etiket} — #{secenek.aciklama}"
+    end.join("\n")
+
+    <<~ISTEM
+      #{soru}
+
+      Çakışma bağlamı:
+      #{baglam}
+
+      Seçenekler:
+      #{secenek_metni}
+
+      Her seçenek için 0 ile 1 arasında olasılık ver. Olasılıkların toplamı 1 olmalı.
+      Yalnızca tanımlanan JSON şemasına uygun JSON üret.
+    ISTEM
+  end
+
+  def gemini_json_semasi(secenekler)
+    olasiliklar = secenekler.to_h do |secenek|
+      [secenek.id.to_s, { type: "number", minimum: 0, maximum: 1 }]
+    end
+
+    {
+      type: "object",
+      properties: {
+        probabilities: {
+          type: "object",
+          properties: olasiliklar,
+          required: secenekler.map { it.id.to_s },
+          additionalProperties: false
+        }
+      },
+      required: ["probabilities"],
+      additionalProperties: false
+    }
+  end
+
   def yaniti_cevir(yanit, secenekler, karisik_secenekler)
-    kod = yanit.fetch(:code).to_i
+    kod = http_kodu(yanit.fetch(:code))
     unless kod.between?(200, 299)
       return { hata: { mesaj: "Karar modeli doğrulanamadı (HTTP #{kod})." } }
     end
@@ -244,9 +294,18 @@ class JevIstemcisi
     case @saglayici
     when :cohere
       cohere_olasiliklari(cozulmus, karisik_secenekler)
+    when :gemini
+      gemini_olasiliklari(cozulmus)
     else
       cozulmus.dig(:answers, SORU_ANAHTARI, :probabilities)
     end
+  end
+
+  def gemini_olasiliklari(cozulmus)
+    metin = cozulmus.dig(:candidates, 0, :content, :parts, 0, :text)
+    return nil unless metin.is_a?(String)
+
+    JSON.parse(metin, symbolize_names: true).fetch(:probabilities)
   end
 
   def cohere_olasiliklari(cozulmus, karisik_secenekler)
@@ -294,6 +353,10 @@ class JevIstemcisi
     istek.body = govde
 
     yanit = http.request(istek)
-    { code: yanit.code.to_i, body: yanit.body, retry_after: yanit["retry-after"] }
+    { code: http_kodu(yanit.code), body: yanit.body, retry_after: yanit["retry-after"] }
+  end
+
+  def http_kodu(deger)
+    Integer(deger.to_s, 10, exception: false) || 0
   end
 end
